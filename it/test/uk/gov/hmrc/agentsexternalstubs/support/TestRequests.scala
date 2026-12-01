@@ -583,7 +583,7 @@ trait TestRequests extends ScalaFutures {
     def getSubscription(
       arn: String = "ZARN1234567",
       transmittingSystemHeader: Option[String] = Some("HIP"),
-      originatingSystemHeader: Option[String] = Some("MDTP"),
+      originatingSystemHeader: Option[String] = Some("MDTP-ASA"),
       correlationIdHeader: Option[String] = Some("dc87872c-3fe2-4dbf-ab72-0bfe8bccc502"),
       receiptDateHeader: Option[String] = Some("2024-11-22T12:54:24Z")
     )(using authContext: AuthContext): WSResponse =
@@ -703,7 +703,7 @@ trait TestRequests extends ScalaFutures {
       reriskStatus: String = "ACCEPTED",
       correlationIdHeader: Option[String] = Some("f0bd1f32-de51-45cc-9b18-0520d6e3ab1a"),
       transmittingSystemHeader: Option[String] = Some("HIP"),
-      originatingSystemHeader: Option[String] = Some("MDTP"),
+      originatingSystemHeader: Option[String] = Some("MDTP-ASA"),
       receiptDateHeader: Option[String] = Some("2025-01-30T23:59:59Z")
     )(using authContext: AuthContext): WSResponse = {
       val payload = Json.obj(
@@ -762,7 +762,7 @@ trait TestRequests extends ScalaFutures {
       reriskStatus: Option[String] = None,
       correlationIdHeader: Option[String] = Some("f0bd1f32-de51-45cc-9b18-0520d6e3ab1a"),
       transmittingSystemHeader: Option[String] = Some("HIP"),
-      originatingSystemHeader: Option[String] = Some("MDTP"),
+      originatingSystemHeader: Option[String] = Some("ASA"),
       receiptDateHeader: Option[String] = Some("2025-01-30T23:59:59Z")
     )(using authContext: AuthContext): WSResponse = {
       val payload = Json.obj(

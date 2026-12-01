@@ -725,7 +725,7 @@ class HipStubController @Inject() (
         )
         _ <- hipStubService.validateOriginatingSystem(
           request.headers.get("X-Originating-System"),
-          MDTP_ORIGINATING_SYSTEM )// Use the value required by this endpoint
+          "MDTP-AgentRegistration" )// Use the value required by this endpoint
 
       } yield true
 
@@ -759,7 +759,7 @@ class HipStubController @Inject() (
         )
         _ <- hipStubService.validateOriginatingSystem(
           request.headers.get("X-Originating-System"),
-          MDTP_ORIGINATING_SYSTEM )// Use the value required by this endpoint
+          "MDTP-AgentRegistration" )// Use the value required by this endpoint
 
       } yield true
 
