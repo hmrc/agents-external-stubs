@@ -31,61 +31,61 @@ class HipStubServiceSpec extends BaseUnitSpec {
 
   "HipStubService.validateBaseHeaders" should {
     "return an Either Right when all mandatory values provided and are valid" in {
-      validateBaseHeaders().getOrElse(false) shouldBe true
+      validateBaseHeaders().getOrElse(false).shouldBe(true)
     }
 
     "return an error if transmittingSystemHeader is missing" in {
       val result = validateBaseHeaders(transmittingSystemHeader = None).swap.getOrElse(Errors())
-      result.text shouldBe requestCouldNotBeProcessed
-      result.code shouldBe "006"
+      result.text.shouldBe(requestCouldNotBeProcessed)
+      result.code.shouldBe("006")
     }
 
     "return an error if transmittingSystemHeader is invalid" in {
       val result = validateBaseHeaders(transmittingSystemHeader = Some("apple")).swap.getOrElse(Errors())
-      result.text shouldBe requestCouldNotBeProcessed
-      result.code shouldBe "006"
+      result.text.shouldBe(requestCouldNotBeProcessed)
+      result.code.shouldBe("006")
     }
 
     "return an error if originatingSystemHeader is missing" in {
-      val result = validateBaseHeaders(originatingSystemHeader = None).swap.getOrElse(Errors())
-      result.text shouldBe requestCouldNotBeProcessed
-      result.code shouldBe "006"
+      val result = service.validateOriginatingSystem(None, "MDTP").swap.getOrElse(Errors())
+      result.text.shouldBe(requestCouldNotBeProcessed)
+      result.code.shouldBe("006")
     }
 
     "return an error if originatingSystemHeader is invalid" in {
-      val result = validateBaseHeaders(originatingSystemHeader = Some("apple")).swap.getOrElse(Errors())
-      result.text shouldBe requestCouldNotBeProcessed
-      result.code shouldBe "006"
+      val result = service.validateOriginatingSystem(None, "apple").swap.getOrElse(Errors())
+      result.text.shouldBe(requestCouldNotBeProcessed)
+      result.code.shouldBe("006")
     }
 
     "return an error if correlationIdHeader is missing" in {
       val result = validateBaseHeaders(correlationIdHeader = None).swap.getOrElse(Errors())
-      result.text shouldBe requestCouldNotBeProcessed
-      result.code shouldBe "006"
+      result.text.shouldBe(requestCouldNotBeProcessed)
+      result.code.shouldBe("006")
     }
 
     "return an error if correlationIdHeader is invalid" in {
       val result = validateBaseHeaders(correlationIdHeader = Some("apple")).swap.getOrElse(Errors())
-      result.text shouldBe requestCouldNotBeProcessed
-      result.code shouldBe "006"
+      result.text.shouldBe(requestCouldNotBeProcessed)
+      result.code.shouldBe("006")
     }
 
     "return an error if receiptDateHeader is missing" in {
       val result = validateBaseHeaders(receiptDateHeader = None).swap.getOrElse(Errors())
-      result.text shouldBe requestCouldNotBeProcessed
-      result.code shouldBe "006"
+      result.text.shouldBe(requestCouldNotBeProcessed)
+      result.code.shouldBe("006")
     }
 
     "return an error if receiptDateHeader is not a date" in {
       val result = validateBaseHeaders(receiptDateHeader = Some("apple")).swap.getOrElse(Errors())
-      result.text shouldBe requestCouldNotBeProcessed
-      result.code shouldBe "006"
+      result.text.shouldBe(requestCouldNotBeProcessed)
+      result.code.shouldBe("006")
     }
 
     "return an error if receiptDateHeader is an invalid date" in {
       val result = validateBaseHeaders(receiptDateHeader = Some("2024-99-22T12:54:24Z")).swap.getOrElse(Errors())
-      result.text shouldBe requestCouldNotBeProcessed
-      result.code shouldBe "006"
+      result.text.shouldBe(requestCouldNotBeProcessed)
+      result.code.shouldBe("006")
     }
   }
 
@@ -101,8 +101,8 @@ class HipStubServiceSpec extends BaseUnitSpec {
         .swap
         .getOrElse(Errors())
 
-      result.text shouldBe requestCouldNotBeProcessed
-      result.code shouldBe "006"
+      result.text.shouldBe(requestCouldNotBeProcessed)
+      result.code.shouldBe("006")
     }
     "return an error if regimeTypeHeader is invalid" in {
       val result = service
@@ -110,8 +110,8 @@ class HipStubServiceSpec extends BaseUnitSpec {
         .swap
         .getOrElse(Errors())
 
-      result.text shouldBe requestCouldNotBeProcessed
-      result.code shouldBe "006"
+      result.text.shouldBe(requestCouldNotBeProcessed)
+      result.code.shouldBe("006")
     }
   }
 
@@ -333,16 +333,16 @@ class HipStubServiceSpec extends BaseUnitSpec {
   }
 
   private def validateBaseHeaders(
-    transmittingSystemHeader: Option[String] = Some("HIP"),
-    originatingSystemHeader: Option[String] = Some("MDTP"),
-    correlationIdHeader: Option[String] = Some(UUID.randomUUID().toString),
-    receiptDateHeader: Option[String] = Some("2024-11-22T12:54:24Z")
-  ) = service.validateBaseHeaders(
+                                   transmittingSystemHeader: Option[String] = Some("HIP"),
+                                   correlationIdHeader: Option[String] = Some(UUID.randomUUID().toString),
+                                   receiptDateHeader: Option[String] = Some("2024-11-22T12:54:24Z")
+                                 ) = service.validateBaseHeaders(
     transmittingSystemHeader,
-    originatingSystemHeader,
     correlationIdHeader,
     receiptDateHeader
   )
+
+  val result = service.validateOriginatingSystem(None, "MDTP").swap.getOrElse(Errors())
 
   private def processDisplayRelationshipsQueryParameters(
     regime: Option[String] = Some("VAT"),

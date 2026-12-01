@@ -52,6 +52,9 @@ class HipStubController @Inject() (
   private val HMRC_TERS_ORG = "HMRC-TERS-ORG"
   private val HMRC_TERSNT_ORG = "HMRC-TERSNT-ORG"
   private val REGISTRATION_RISKING_USER_AGENT = "agent-registration-risking"
+  private val ASA_ORIGINATING_SYSTEM = "ASA"
+  private val MDTP_ORIGINATING_SYSTEM = "MDTP"
+  private val MDTP_ASA_ORIGINATING_SYSTEM = "MDTP-ASA"
 
   private def findGroupMaybeExt(enrolmentKey: EnrolmentKey, planetId: String): Future[Option[Group]] =
     groupsService.findByPrincipalEnrolmentKey(enrolmentKey, planetId).flatMap {
@@ -112,15 +115,22 @@ class HipStubController @Inject() (
   def displayAgentRelationship: Action[AnyContent] = Action.async { request =>
     given Request[AnyContent] = request
     withCurrentSession { session =>
-      hipStubService.validateBaseHeaders(
-        request.headers.get("X-Transmitting-System"),
-        request.headers.get("X-Originating-System"),
-        request.headers.get("correlationid"),
-        request.headers.get("X-Receipt-Date")
-      ) match {
+      val headers = for {
+        _ <- hipStubService.validateBaseHeaders(
+          request.headers.get("X-Transmitting-System"),
+          request.headers.get("correlationid"),
+          request.headers.get("X-Receipt-Date")
+        )
+        _ <- hipStubService.validateOriginatingSystem(
+          request.headers.get("X-Originating-System"),
+          MDTP_ORIGINATING_SYSTEM )// Use the value required by this endpoint
+
+      } yield true
+
+      headers match {
         case Left(invalidHeadersResponse) =>
           Future.successful(Results.UnprocessableEntity(Json.toJson(invalidHeadersResponse)))
-        case _ =>
+        case _  =>
           hipStubService.processDisplayRelationshipsQueryParameters(
             request.getQueryString("regime"),
             request.getQueryString("refNumber"),
@@ -209,12 +219,19 @@ class HipStubController @Inject() (
   private def handleGetAgentSubscription(arn: String, planetId: String)(using
     request: Request[AnyContent]
   ): Future[Result] =
-    hipStubService.validateBaseHeaders(
-      request.headers.get("X-Transmitting-System"),
-      request.headers.get("X-Originating-System"),
-      request.headers.get("correlationid"),
-      request.headers.get("X-Receipt-Date")
-    ) match {
+    val headers = for {
+      _ <- hipStubService.validateBaseHeaders(
+        request.headers.get("X-Transmitting-System"),
+        request.headers.get("correlationid"),
+        request.headers.get("X-Receipt-Date")
+      )
+      _ <- hipStubService.validateOriginatingSystem(
+        request.headers.get("X-Originating-System"),
+        MDTP_ASA_ORIGINATING_SYSTEM )// Use the value required by this endpoint
+
+    } yield true
+
+    headers match {
       case Left(_) =>
         Future.successful(
           Results.UnprocessableEntity(
@@ -303,12 +320,19 @@ class HipStubController @Inject() (
   def updateAgentRelationship: Action[JsValue] = Action(parse.json).async { request =>
     given Request[JsValue] = request
     withCurrentSession { session =>
-      hipStubService.validateBaseHeaders(
-        request.headers.get("X-Transmitting-System"),
-        request.headers.get("X-Originating-System"),
-        request.headers.get("correlationid"),
-        request.headers.get("X-Receipt-Date")
-      ) match {
+      val headers = for {
+        _ <- hipStubService.validateBaseHeaders(
+          request.headers.get("X-Transmitting-System"),
+          request.headers.get("correlationid"),
+          request.headers.get("X-Receipt-Date")
+        )
+        _ <- hipStubService.validateOriginatingSystem(
+          request.headers.get("X-Originating-System"),
+          MDTP_ORIGINATING_SYSTEM )// Use the value required by this endpoint
+
+      } yield true
+
+      headers match {
         case Left(invalidHeadersResponse) =>
           Future.successful(Results.UnprocessableEntity(Json.toJson(invalidHeadersResponse)))
         case _ =>
@@ -381,12 +405,19 @@ class HipStubController @Inject() (
   def itsaTaxPayerBusinessDetails: Action[AnyContent] = Action.async { request =>
     given Request[AnyContent] = request
     withCurrentSession { session =>
-      hipStubService.validateBaseHeaders(
-        request.headers.get("X-Transmitting-System"),
-        request.headers.get("X-Originating-System"),
-        request.headers.get("correlationid"),
-        request.headers.get("X-Receipt-Date")
-      ) match {
+      val headers = for {
+        _ <- hipStubService.validateBaseHeaders(
+          request.headers.get("X-Transmitting-System"),
+          request.headers.get("correlationid"),
+          request.headers.get("X-Receipt-Date")
+        )
+        _ <- hipStubService.validateOriginatingSystem(
+          request.headers.get("X-Originating-System"),
+          MDTP_ORIGINATING_SYSTEM )// Use the value required by this endpoint
+
+      } yield true
+
+      headers match {
         case Left(invalidHeadersResponse) =>
           Future.successful(Results.UnprocessableEntity(Json.toJson(invalidHeadersResponse)))
         case _ =>
@@ -455,12 +486,19 @@ class HipStubController @Inject() (
   private def handleCreateAgentSubscription(safeId: String, planetId: String)(using
     request: Request[JsValue]
   ): Future[Result] =
-    hipStubService.validateBaseHeaders(
-      request.headers.get("X-Transmitting-System"),
-      request.headers.get("X-Originating-System"),
-      request.headers.get("correlationid"),
-      request.headers.get("X-Receipt-Date")
-    ) match {
+    val headers = for {
+      _ <- hipStubService.validateBaseHeaders(
+        request.headers.get("X-Transmitting-System"),
+        request.headers.get("correlationid"),
+        request.headers.get("X-Receipt-Date")
+      )
+      _ <- hipStubService.validateOriginatingSystem(
+        request.headers.get("X-Originating-System"),
+        MDTP_ASA_ORIGINATING_SYSTEM )// Use the value required by this endpoint
+
+    } yield true
+
+     headers match {
       case Left(_) =>
         Future.successful(Results.UnprocessableEntity(Json.toJson(Errors("003", "Request could not be processed"))))
       case _ =>
@@ -535,12 +573,19 @@ class HipStubController @Inject() (
   private def handleAmendAgentSubscription(arn: String, planetId: String)(using
     request: Request[JsValue]
   ): Future[Result] =
-    hipStubService.validateBaseHeaders(
-      request.headers.get("X-Transmitting-System"),
-      request.headers.get("X-Originating-System"),
-      request.headers.get("correlationid"),
-      request.headers.get("X-Receipt-Date")
-    ) match {
+    val headers = for {
+      _ <- hipStubService.validateBaseHeaders(
+        request.headers.get("X-Transmitting-System"),
+        request.headers.get("correlationid"),
+        request.headers.get("X-Receipt-Date")
+      )
+      _ <- hipStubService.validateOriginatingSystem(
+        request.headers.get("X-Originating-System"),
+        ASA_ORIGINATING_SYSTEM )// Use the value required by this endpoint API#5792
+
+    } yield true
+
+    headers match {
       case Left(_) =>
         Future.successful(
           Results.UnprocessableEntity(Json.toJson(Errors("003", "Request could not be processed")))
@@ -615,13 +660,20 @@ class HipStubController @Inject() (
       given Request[JsValue] = request
 
       withCurrentSession { session =>
-        hipStubService.validateBaseHeaders(
-          request.headers.get("X-Transmitting-System"),
-          request.headers.get("X-Originating-System"),
-          request.headers.get("correlationid"),
-          request.headers.get("X-Receipt-Date"),
-          apiValidationErrorCode = "001"
-        ) match {
+        val headers = for {
+          _ <- hipStubService.validateBaseHeaders(
+            request.headers.get("X-Transmitting-System"),
+            request.headers.get("correlationid"),
+            request.headers.get("X-Receipt-Date"),
+            apiValidationErrorCode = "001"
+          )
+          _ <- hipStubService.validateOriginatingSystem(
+            request.headers.get("X-Originating-System"),
+            MDTP_ORIGINATING_SYSTEM )// Use the value required by this endpoint
+
+        } yield true
+
+        headers match {
           case Left(invalidHeadersResponse) =>
             Future.successful(Results.UnprocessableEntity(Json.toJson(invalidHeadersResponse)))
           case Right(_) =>
@@ -659,18 +711,25 @@ class HipStubController @Inject() (
   /** UCR Customer API v2 - Search Individual By Identifier. Searches for an individual's VRNs and PAYE refs (EMPREFs)
     * by NINO or UTR. Looks up the User in the stub database and extracts identifiers from their enrolments.
     * @see
-    *   https://admin.tax.service.gov.uk/api-hub/apis/details/ucr-customer-api-v2 "Search Individual By Identifier"
+      *   https://admin.tax.service.gov.uk/api-hub/apis/details/ucr-customer-api-v2 "Search Individual By Identifier"
     */
   def ucrIndividualIdentifierSearch: Action[JsValue] = Action(parse.json).async { request =>
     given Request[JsValue] = request
     withCurrentSession { session =>
       val correlationId = request.headers.get("correlationid").getOrElse(java.util.UUID.randomUUID().toString)
-      hipStubService.validateBaseHeaders(
-        request.headers.get("X-Transmitting-System"),
-        request.headers.get("X-Originating-System"),
-        request.headers.get("correlationid"),
-        request.headers.get("X-Receipt-Date")
-      ) match {
+      val headers = for {
+        _ <- hipStubService.validateBaseHeaders(
+          request.headers.get("X-Transmitting-System"),
+          request.headers.get("correlationid"),
+          request.headers.get("X-Receipt-Date")
+        )
+        _ <- hipStubService.validateOriginatingSystem(
+          request.headers.get("X-Originating-System"),
+          MDTP_ORIGINATING_SYSTEM )// Use the value required by this endpoint
+
+      } yield true
+
+      headers match {
         case Left(invalidHeadersResponse) =>
           Future.successful(Results.UnprocessableEntity(Json.toJson(invalidHeadersResponse)))
         case Right(_) =>
@@ -692,12 +751,19 @@ class HipStubController @Inject() (
     given Request[JsValue] = request
     withCurrentSession { session =>
       val correlationId = request.headers.get("correlationid").getOrElse(java.util.UUID.randomUUID().toString)
-      hipStubService.validateBaseHeaders(
-        request.headers.get("X-Transmitting-System"),
-        request.headers.get("X-Originating-System"),
-        request.headers.get("correlationid"),
-        request.headers.get("X-Receipt-Date")
-      ) match {
+      val headers = for {
+        _ <- hipStubService.validateBaseHeaders(
+          request.headers.get("X-Transmitting-System"),
+          request.headers.get("correlationid"),
+          request.headers.get("X-Receipt-Date")
+        )
+        _ <- hipStubService.validateOriginatingSystem(
+          request.headers.get("X-Originating-System"),
+          MDTP_ORIGINATING_SYSTEM )// Use the value required by this endpoint
+
+      } yield true
+
+      headers match {
         case Left(invalidHeadersResponse) =>
           Future.successful(Results.UnprocessableEntity(Json.toJson(invalidHeadersResponse)))
         case Right(_) =>
