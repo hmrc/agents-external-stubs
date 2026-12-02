@@ -83,6 +83,31 @@ class UserToRecordsSyncServiceISpec extends AppBaseISpec {
 
     }
 
+    "sync mtd-it and capital-gains-tax-uk-property to the same business details record" in {
+      val planetId = UUID.randomUUID().toString
+      val mtdItId = "123456789098765"
+      val cgtRef = "XACGTP123456789"
+      val user = UserGenerator
+        .individual("foo")
+        .withAssignedPrincipalEnrolment("HMRC-MTD-IT", "MTDITID", mtdItId)
+        .withAssignedPrincipalEnrolment("HMRC-CGT-PD", "CGTPDRef", cgtRef)
+
+      val createdUser = await(usersService.createUser(user, planetId, affinityGroup = Some(AG.Individual)))
+
+      val mtdItRecord =
+        await(recordsService.getRecord[BusinessDetailsRecord, MtdItId](MtdItId(mtdItId), planetId))
+      mtdItRecord.map(_.nino) shouldBe Some(createdUser.nino.get.value.replace(" ", ""))
+      mtdItRecord.map(_.mtdId) shouldBe Some(mtdItId)
+
+      val cgtRecord =
+        await(recordsService.getRecord[BusinessDetailsRecord, CgtRef](CgtRef(cgtRef), planetId))
+      cgtRecord.map(_.nino) shouldBe Some(createdUser.nino.get.value.replace(" ", ""))
+      cgtRecord.flatMap(_.cgtPdRef) shouldBe Some(cgtRef)
+      cgtRecord.flatMap(_.id) shouldBe mtdItRecord.flatMap(_.id)
+
+      await(usersService.findByUserId(user.userId, planetId)).map(_.recordIds).get should have size 1
+    }
+
     "sync mtd-vat individual to vat customer information records" in {
       val planetId = UUID.randomUUID().toString
       val user = UserGenerator
@@ -536,8 +561,10 @@ class UserToRecordsSyncServiceISpec extends AppBaseISpec {
 
     "sync hmrc-cbc-org organisation to cbc subscription records" in {
       val planetId = UUID.randomUUID().toString
+      val expectedEmail = "cbc@example.com"
       val user = UserGenerator
         .organisation("foo")
+        .copy(additionalInformation = Some(User.AdditionalInformation(emailAddress = Some(expectedEmail))))
         .withAssignedPrincipalEnrolment(
           EnrolmentKey("HMRC-CBC-ORG", Seq(Identifier("UTR", "4478078113"), Identifier("cbcId", "XACBC4940653845")))
         )
@@ -546,16 +573,13 @@ class UserToRecordsSyncServiceISpec extends AppBaseISpec {
       val result1 =
         await(recordsService.getRecord[CbcSubscriptionRecord, CbcId](CbcId("XACBC4940653845"), planetId))
       result1.map(_.cbcId) shouldBe Some("XACBC4940653845")
-      val generatedEmail = result1.flatMap(_.primaryContact.headOption.map(_.email))
-      generatedEmail.value should not be empty
+      result1.flatMap(_.primaryContact.headOption.map(_.email)) shouldBe Some(expectedEmail)
       val enrolmentKey = EnrolmentKey(
         "HMRC-CBC-ORG",
         Seq(Identifier("UTR", "4478078113"), Identifier("cbcId", "XACBC4940653845"))
       )
-      knownFactsRepository
-        .findByEnrolmentKey(enrolmentKey, planetId)
-        .futureValue
-        .flatMap(_.getVerifierValue("Email")) shouldBe generatedEmail
+      val knownFacts = await(knownFactsRepository.findByEnrolmentKey(enrolmentKey, planetId))
+      knownFacts.flatMap(_.getVerifierValue("Email")) shouldBe Some(expectedEmail)
 
       val result2 = await(usersService.findByUserId(user.userId, planetId))
       result2.map(_.recordIds.size).get shouldBe 1
