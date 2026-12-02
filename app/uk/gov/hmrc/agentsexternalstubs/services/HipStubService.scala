@@ -32,16 +32,12 @@ class HipStubService @Inject() extends Logging {
 
   def validateBaseHeaders(
     transmittingSystem: Option[String],
-    originatingSystem: Option[String],
     correlationid: Option[String],
     receiptDate: Option[String],
     apiValidationErrorCode: String = "006"
   ): Either[Errors, Boolean] =
     if !transmittingSystem.getOrElse("").equals("HIP") then {
       logger.error("transmittingSystem header missing or invalid")
-      Left(Errors(apiValidationErrorCode, requestCouldNotBeProcessed))
-    } else if !originatingSystem.getOrElse("").contains("MDTP") then {
-      logger.error("originatingSystem header missing or invalid")
       Left(Errors(apiValidationErrorCode, requestCouldNotBeProcessed))
     } else if !correlationid
         .getOrElse("")
@@ -55,6 +51,16 @@ class HipStubService @Inject() extends Logging {
     } else {
       Right(true)
     }
+
+  def validateOriginatingSystem(
+                                 originatingSystem: Option[String],
+                                 expected: String,
+                                 apiValidationErrorCode: String = "006"
+                               ): Either[Errors, Boolean] =
+    if !originatingSystem.getOrElse("").equals(expected) then {
+      logger.error("originatingSystem header missing or invalid")
+      Left(Errors(apiValidationErrorCode, requestCouldNotBeProcessed))
+    } else Right(true)
 
   def validateGetITSABusinessDetailsHeaders(
     xMessageType: Option[String],
