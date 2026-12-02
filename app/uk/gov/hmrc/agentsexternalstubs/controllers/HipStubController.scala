@@ -55,6 +55,7 @@ class HipStubController @Inject() (
   private val ASA_ORIGINATING_SYSTEM = "ASA"
   private val MDTP_ORIGINATING_SYSTEM = "MDTP"
   private val MDTP_ASA_ORIGINATING_SYSTEM = "MDTP-ASA"
+  private val MDTP_AGENT_REGISTRATION_ORIGINATING_SYSTEM = "MDTP-AgentRegistration"
 
   private def findGroupMaybeExt(enrolmentKey: EnrolmentKey, planetId: String): Future[Option[Group]] =
     groupsService.findByPrincipalEnrolmentKey(enrolmentKey, planetId).flatMap {
@@ -725,7 +726,7 @@ class HipStubController @Inject() (
         )
         _ <- hipStubService.validateOriginatingSystem(
           request.headers.get("X-Originating-System"),
-          "MDTP-AgentRegistration" )// Use the value required by this endpoint
+          MDTP_AGENT_REGISTRATION_ORIGINATING_SYSTEM )
 
       } yield true
 
@@ -759,7 +760,7 @@ class HipStubController @Inject() (
         )
         _ <- hipStubService.validateOriginatingSystem(
           request.headers.get("X-Originating-System"),
-          "MDTP-AgentRegistration" )// Use the value required by this endpoint
+          MDTP_AGENT_REGISTRATION_ORIGINATING_SYSTEM )
 
       } yield true
 
