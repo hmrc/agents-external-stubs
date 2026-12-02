@@ -15,10 +15,10 @@
  */
 
 package uk.gov.hmrc.agentsexternalstubs.services
-import uk.gov.hmrc.agentsexternalstubs.models.identifiers.*
+import uk.gov.hmrc.agentsexternalstubs.models.*
 import uk.gov.hmrc.agentsexternalstubs.models.BusinessPartnerRecord.{AgencyDetails, Individual, Organisation}
 import uk.gov.hmrc.agentsexternalstubs.models.VatCustomerInformationRecord.{ApprovedInformation, CustomerDetails, IndividualName}
-import uk.gov.hmrc.agentsexternalstubs.models.*
+import uk.gov.hmrc.agentsexternalstubs.models.identifiers.*
 import uk.gov.hmrc.agentsexternalstubs.models.identifiers.Service.Pillar2
 import uk.gov.hmrc.agentsexternalstubs.repository.{KnownFactsRepository, UsersRepository}
 import uk.gov.hmrc.domain.{AgentCode, Nino}
@@ -55,15 +55,13 @@ class UserToRecordsSyncService @Inject() (
   )
 
   final def syncUserToRecords(saveRecordId: SaveRecordId, user: User, group: Group): Future[Unit] =
-    Future
-      .sequence(
-        userAndGroupRecordsSyncOperations
-          .map(f =>
-            if f(saveRecordId).isDefinedAt((user, group)) then f(saveRecordId)((user, group))
-            else Future.successful(())
-          )
-      )
-      .map(_.reduce((_, _) => ()))
+    userAndGroupRecordsSyncOperations.foldLeft(Future.successful(())) { (previous, operation) =>
+      previous.flatMap { _ =>
+        val sync = operation(saveRecordId)
+        if sync.isDefinedAt((user, group)) then sync((user, group))
+        else Future.successful(())
+      }
+    }
 
   def syncGroup(group: Group): Future[Unit] = for {
     users <- usersRepository.findByGroupId(group.groupId, group.planetId)(limit = None)
@@ -177,16 +175,17 @@ class UserToRecordsSyncService @Inject() (
             )
             .map(_.collect { case Some(x) => x })
             .map(_.toList match {
-              case r1 :: r2 :: Nil if r1.id == r2.id => record.withId(r2.id)
-              case r :: Nil                          => record.withId(r.id)
-              case Nil                               => record
-              case _                                 => throw new RuntimeException(s"Invalid List pattern")
+              case r1 :: r2 :: Nil if r1.id == r2.id =>
+                record.withId(r2.id).withCgtPdRef(r2.cgtPdRef)
+              case r :: Nil => record.withId(r.id).withCgtPdRef(r.cgtPdRef)
+              case Nil      => record
+              case _        => throw new RuntimeException(s"Invalid List pattern")
             })
-            .flatMap(entity =>
+            .flatMap { entity =>
               recordsService
                 .store(entity, autoFill = false, user.planetId.get)
                 .flatMap(saveRecordId)
-            )
+            }
         )
     }
 
@@ -314,16 +313,19 @@ class UserToRecordsSyncService @Inject() (
           )
           .map(_.collect { case Some(x) => x })
           .map(_.toList match {
-            case r1 :: r2 :: Nil if r1.id == r2.id => record.withId(r2.id)
-            case r :: Nil                          => record.withId(r.id)
-            case Nil                               => record
-            case _                                 => throw new RuntimeException("Invalid List pattern")
+            case r1 :: r2 :: Nil if r1.id == r2.id =>
+              record.withId(r2.id).withMtdId(r2.mtdId)
+            case r :: Nil =>
+              record.withId(r.id).withMtdId(r.mtdId)
+            case Nil =>
+              record
+            case _ => throw new RuntimeException("Invalid List pattern")
           })
-          .flatMap(entity =>
+          .flatMap { entity =>
             recordsService
               .store(entity, autoFill = false, user.planetId.get)
               .flatMap(saveRecordId)
-          )
+          }
       )
     }
 

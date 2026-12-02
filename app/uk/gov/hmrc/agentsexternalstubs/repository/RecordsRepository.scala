@@ -102,6 +102,7 @@ class RecordsRepositoryMongo @Inject() (mongo: MongoComponent, appConfig: AppCon
     ) with RecordsRepository {
 
   override def store[T <: Record](entity: T, planetId: String)(using writes: Writes[T]): Future[String] = {
+    println(s">>>>>>>>>>>>>>>>>>>>>>>>>inserting record: $entity")
     val typeName = Record.typeOf(entity)
     val entityWithExtraJson = JsonAbuse(entity: Record)
       .addField(PLANET_ID, JsString(planetId))
@@ -124,6 +125,7 @@ class RecordsRepositoryMongo @Inject() (mongo: MongoComponent, appConfig: AppCon
     (entity.id, entity.uniqueKey) match {
       case (None, None) =>
         val newId = ObjectId.get().toString
+        println(s">>>>>>>>>>>>>>>>>>>>>>>>a fresh case $entity")
         collection
           .insertOne(
             entityWithExtraJson
@@ -134,6 +136,7 @@ class RecordsRepositoryMongo @Inject() (mongo: MongoComponent, appConfig: AppCon
           .map((_, newId))
           .flatMap(MongoHelper.interpretInsertOneResult)
       case (Some(id), _) =>
+        println(s">>>>>>>>>>>>>>>>.updating existing case $entity")
         collection
           .replaceOne(
             filter = Filters.equal(Record.ID, new ObjectId(id)),
@@ -145,6 +148,7 @@ class RecordsRepositoryMongo @Inject() (mongo: MongoComponent, appConfig: AppCon
           .map((_, id))
           .flatMap(MongoHelper.interpretUpdateResult)
       case (None, Some(uniqueKey)) =>
+        println(s">>>>>>>>>>>>>>>>>>>updating existing case by unique key $entity")
         collection
           .find(Filters.equal(UNIQUE_KEY, keyOf(uniqueKey, planetId, typeName)))
           .first()
