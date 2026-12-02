@@ -207,7 +207,7 @@ class UserToRecordsSyncService @Inject() (
           knownFactsRepository.upsert(knownFacts.get.copy(verifiers = updatedKnownFacts), user.planetId.get)
         }
 
-        getKnownFacts(enrolmentKey, user.planetId.get) map updateKnownFacts flatMap { _ =>
+        getKnownFacts(enrolmentKey, user.planetId.get) flatMap updateKnownFacts flatMap { _ =>
           recordsService
             .store(cbcRecord, autoFill = false, user.planetId.get)
             .flatMap(saveRecordId)
@@ -225,7 +225,7 @@ class UserToRecordsSyncService @Inject() (
           knownFactsRepository.upsert(knownFacts.get.copy(verifiers = updatedKnownFacts), user.planetId.get)
         }
 
-        getKnownFacts(enrolmentKey, user.planetId.get) map updateKnownFacts flatMap { _ =>
+        getKnownFacts(enrolmentKey, user.planetId.get) flatMap updateKnownFacts flatMap { _ =>
           recordsService
             .store(cbcRecord, autoFill = false, user.planetId.get)
             .flatMap(saveRecordId)
