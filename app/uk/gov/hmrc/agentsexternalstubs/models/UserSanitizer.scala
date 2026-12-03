@@ -122,8 +122,9 @@ case class UserSanitizer(affinityGroup: Option[String]) extends RecordUtils[User
         user.assignedPrincipalEnrolments
           .groupBy(_.service)
           .collect {
-            case (key, eks) if eks.size == 1 || Services(key).exists(_.flags.multipleEnrolment) => eks
-            case (_, eks)                                                                       =>
+            case (key, eks) if eks.size == 1 || Services(key).exists(_.enrolmentFlags.serviceAllowsMultipleEnrolment) =>
+              eks
+            case (_, eks) =>
               Seq(eks.maxBy(_.identifiers.size))
           }
           .flatten

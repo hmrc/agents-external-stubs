@@ -69,7 +69,7 @@ object Enrolment {
 
   def validateIdentifier(identifier: Identifier, service: Service): Validated[String, Unit] =
     service.getIdentifier(identifier.key) match {
-      case None => Invalid(s"Service ${service.name} does not allow for ${identifier.key} identifiers")
+      case None => Invalid(s"Service ${service.serviceName} does not allow for ${identifier.key} identifiers")
       case Some(serviceIdentifier) =>
         serviceIdentifier
           .validate(identifier.value)

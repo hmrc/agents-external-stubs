@@ -92,6 +92,9 @@ object Generator
       .map(n => if RegexPatterns.validNinoNoSpaces(n).isRight then Nino.apply(n) else ninoNoSpaces("_" + seed))
       .get
 
+  lazy val sttIdGen: Gen[String] = pattern"9999999999".gen.map("XASTT" + _)
+  def sttId(seed: String): String = sttIdGen.seeded(seed).get
+
   lazy val mtdIdGen: Gen[String] = pattern"ZZZZ99999999999".gen
   def mtdId(seed: String): MtdItId = mtdIdGen.map(MtdItId.apply).seeded(seed).get
 
@@ -264,7 +267,8 @@ object Generator
     "date:yyyy-MM-dd" -> dateYYYYMMDDGen,
     "date:MMM"        -> shortMonthNameGen,
     "date:dd/MM/yyyy" -> dateDDMMYYYYGen,
-    "countrycode"     -> countryCodeGen
+    "countrycode"     -> countryCodeGen,
+    "sttid"           -> sttIdGen
   )
 
   lazy val knownRegex: Map[String, Gen[String]] = Map(

@@ -104,7 +104,7 @@ class JsonEncoder extends EncoderBase[ILoggingEvent] {
   }
 
   final def putJsonNode(eventNode: ObjectNode, jsonNode: JsonNode, prefix: String): Unit =
-    jsonNode.fields.asScala.foreach { field =>
+    jsonNode.properties.asScala.foreach { field =>
       if field.getValue().isValueNode() then
         val key = prefix + "_" + field.getKey()
         val value = field.getValue().asText()

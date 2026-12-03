@@ -99,8 +99,8 @@ object KnownFacts {
     }
 
   def validateVerifier(knownFact: KnownFact, service: Service): Validated[String, Unit] =
-    service.getKnownFact(knownFact.key) match {
-      case None                   => Invalid(s"Service ${service.name} does not know about ${knownFact.key} verifier")
+    service.getVerifier(knownFact.key) match {
+      case None => Invalid(s"Service ${service.serviceName} does not know about ${knownFact.key} verifier")
       case Some(serviceKnownFact) =>
         serviceKnownFact
           .validate(knownFact.value)
@@ -118,7 +118,7 @@ object KnownFacts {
   ): Option[KnownFacts] =
     Services(enrolmentKey.service).map { s =>
       val verifiers =
-        s.knownFacts
+        s.verifiers
           .map(kf =>
             alreadyKnownFacts(kf.name)
               .orElse(Generator.get(kf.valueGenerator)(seed))
@@ -133,7 +133,7 @@ object KnownFacts {
   val knownFactSanitizer: Service => String => KnownFact => KnownFact = service =>
     seed =>
       entity =>
-        service.getKnownFact(entity.key) match {
+        service.getVerifier(entity.key) match {
           case None            => entity
           case Some(knownFact) =>
             if entity.value.isEmpty || !entity.value.matches(knownFact.regex) then
@@ -147,7 +147,7 @@ object KnownFacts {
         case None          => entity
         case Some(service) =>
           val verifiers =
-            service.knownFacts.map(kf => entity.verifiers.find(_.key == kf.name).getOrElse(KnownFact(kf.name, "")))
+            service.verifiers.map(kf => entity.verifiers.find(_.key == kf.name).getOrElse(KnownFact(kf.name, "")))
           entity.copy(verifiers = verifiers.map(knownFactSanitizer(service)(seed)))
       }
 
