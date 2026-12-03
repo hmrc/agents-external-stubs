@@ -1187,16 +1187,15 @@ class AuthStubControllerISpec extends ServerBaseISpec with TestRequests with Tes
 
         given hc: HeaderCarrier = HeaderCarrier(authorization = Some(Authorization(s"Bearer $authToken")))
 
-        val result: String =
-          await(
-            authorised(
-              Enrolment("HMRC-TERS-ORG")
-                .withIdentifier("UTR", "1234556")
-                .withDelegatedAuthRule("trust-auth")
-            ) {
-              Future.successful("success")
-            }
-          )
+        await(
+          authorised(
+            Enrolment("HMRC-TERS-ORG")
+              .withIdentifier("UTR", "1234556")
+              .withDelegatedAuthRule("trust-auth")
+          ) {
+            Future.successful("success")
+          }
+        ) shouldBe "success"
       }
 
       "do not authorize if trust delegated auth rule returns false" in new TestFixture {
