@@ -193,7 +193,7 @@ class EnrolmentStoreProxyStubController @Inject() (
         case None        => NotFound
         case Some(group) =>
           val matched =
-            group.principalEnrolments.find { e =>
+            (group.principalEnrolments ++ group.delegatedEnrolments).find { e =>
               val matches = e.toEnrolmentKey.exists(_.tag == enrolmentKey.tag)
               matches
             }
@@ -203,7 +203,9 @@ class EnrolmentStoreProxyStubController @Inject() (
                 Es5GroupAllocatedEnrolment(
                   service = e.key,
                   status = Some(e.state),
-                  enrolmentDate = Option(randomDateTimeInTheLastFiveYears)
+                  enrolmentDate = Option(randomDateTimeInTheLastFiveYears),
+                  friendlyName = e.friendlyName,
+                  identifiers = e.identifiers
                 )
               )
             )
@@ -703,7 +705,9 @@ object EnrolmentStoreProxyStubController {
   case class Es5GroupAllocatedEnrolment(
     service: String,
     status: Option[String],
-    enrolmentDate: Option[Instant]
+    enrolmentDate: Option[Instant],
+    friendlyName: Option[String],
+    identifiers: Option[Seq[Identifier]] = None
   )
 
   object Es5GroupAllocatedEnrolment {
