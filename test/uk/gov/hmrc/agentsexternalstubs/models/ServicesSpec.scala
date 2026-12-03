@@ -45,7 +45,7 @@ class ServicesSpec extends BaseUnitSpec with ValidatedMatchers {
     "have knownFacts generator and validator" in
       forAll(Seq("foo", "bar", "baz", "zoo", "zig", "zag", "doc", "dot", "abc", "xyz")) { seed =>
         Services.services.foreach { s =>
-          s.knownFacts.foreach { kf =>
+          s.verifiers.foreach { kf =>
             val value = Generator.get(kf.valueGenerator)(seed).get
             kf.validate(value).isRight shouldBe true
           }

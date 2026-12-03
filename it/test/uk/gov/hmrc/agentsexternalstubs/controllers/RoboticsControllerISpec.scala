@@ -102,7 +102,7 @@ class RoboticsControllerISpec extends ServerBaseISpec with TestRequests with Eve
             .get(identifier.valueGenerator)(session.userId)
             .getOrElse(fail("Generator failed"))
 
-        val enrolmentKey = EnrolmentKey.from(service.name, identifier.name -> generatedValue)
+        val enrolmentKey = EnrolmentKey.from(service.serviceName, identifier.name -> generatedValue)
 
         // Ensure no known facts exist yet
         await(knownFactsRepository.findByEnrolmentKey(enrolmentKey, session.planetId)).size shouldBe 0

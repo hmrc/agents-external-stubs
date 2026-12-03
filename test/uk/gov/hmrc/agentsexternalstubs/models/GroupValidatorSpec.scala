@@ -181,6 +181,7 @@ class GroupValidatorSpec extends BaseUnitSpec with ValidatedMatchers {
       val group = Group(planetId, groupId, affinityGroup = AG.Agent, agentCode = Some("LMNOPQ234568"))
       forAll(Services.agentServices) { service =>
         val enrolment = Generator.get(service.generator)("foo").get
+        println(enrolment)
         GroupValidator
           .validate(group.copy(principalEnrolments = Seq(enrolment)))
           .isValid shouldBe true

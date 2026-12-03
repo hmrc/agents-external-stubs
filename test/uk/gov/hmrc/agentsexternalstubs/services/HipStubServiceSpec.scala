@@ -30,9 +30,8 @@ class HipStubServiceSpec extends BaseUnitSpec {
   private val requestCouldNotBeProcessed = "Request could not be processed"
 
   "HipStubService.validateBaseHeaders" should {
-    "return an Either Right when all mandatory values provided and are valid" in {
+    "return an Either Right when all mandatory values provided and are valid" in
       validateBaseHeaders().getOrElse(false).shouldBe(true)
-    }
 
     "return an error if transmittingSystemHeader is missing" in {
       val result = validateBaseHeaders(transmittingSystemHeader = None).swap.getOrElse(Errors())
@@ -333,10 +332,10 @@ class HipStubServiceSpec extends BaseUnitSpec {
   }
 
   private def validateBaseHeaders(
-                                   transmittingSystemHeader: Option[String] = Some("HIP"),
-                                   correlationIdHeader: Option[String] = Some(UUID.randomUUID().toString),
-                                   receiptDateHeader: Option[String] = Some("2024-11-22T12:54:24Z")
-                                 ) = service.validateBaseHeaders(
+    transmittingSystemHeader: Option[String] = Some("HIP"),
+    correlationIdHeader: Option[String] = Some(UUID.randomUUID().toString),
+    receiptDateHeader: Option[String] = Some("2024-11-22T12:54:24Z")
+  ) = service.validateBaseHeaders(
     transmittingSystemHeader,
     correlationIdHeader,
     receiptDateHeader

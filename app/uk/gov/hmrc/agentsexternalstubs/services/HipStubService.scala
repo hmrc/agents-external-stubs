@@ -53,10 +53,10 @@ class HipStubService @Inject() extends Logging {
     }
 
   def validateOriginatingSystem(
-                                 originatingSystem: Option[String],
-                                 expected: String,
-                                 apiValidationErrorCode: String = "006"
-                               ): Either[Errors, Boolean] =
+    originatingSystem: Option[String],
+    expected: String,
+    apiValidationErrorCode: String = "006"
+  ): Either[Errors, Boolean] =
     if !originatingSystem.getOrElse("").equals(expected) then {
       logger.error("originatingSystem header missing or invalid")
       Left(Errors(apiValidationErrorCode, requestCouldNotBeProcessed))

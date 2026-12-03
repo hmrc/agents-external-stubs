@@ -70,8 +70,9 @@ object GroupSanitizer extends RecordUtils[Group] {
         group.principalEnrolments
           .groupBy(_.key)
           .collect {
-            case (key, es) if es.size == 1 || Services(key).exists(_.flags.multipleEnrolment) => es
-            case (_, es)                                                                      =>
+            case (key, es) if es.size == 1 || Services(key).exists(_.enrolmentFlags.serviceAllowsMultipleEnrolment) =>
+              es
+            case (_, es) =>
               Seq(es.maxBy(_.identifiers.map(_.size).getOrElse(0)))
           }
           .flatten

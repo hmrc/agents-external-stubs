@@ -76,8 +76,8 @@ object GroupValidator {
       else {
         val repeated: Iterable[String] = keys.groupBy(identity).filter { case (_, k) => k.size > 1 }.map(_._2.head)
         val redundant = repeated.map(r => (r, Services.apply(r))).collect {
-          case (_, Some(s)) if !s.flags.multipleEnrolment => s.name
-          case (r, None)                                  => r
+          case (_, Some(s)) if !s.enrolmentFlags.serviceAllowsMultipleEnrolment => s.serviceName
+          case (r, None)                                                        => r
         }
         if redundant.isEmpty then Valid(()) else Invalid(s"Repeated principal enrolments: ${redundant.mkString(", ")}")
       }

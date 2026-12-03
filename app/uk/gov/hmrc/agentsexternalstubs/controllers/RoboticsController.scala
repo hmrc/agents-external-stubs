@@ -62,13 +62,13 @@ class RoboticsController @Inject() (
 
             val result: Either[String, EnrolmentKey] = for {
               s     <- service
-              idf   <- s.identifiers.headOption.toRight(s"No identifiers found for service ${s.name}")
+              idf   <- s.identifiers.headOption.toRight(s"No identifiers found for service ${s.serviceName}")
               value <- Generator
                          .get(idf.valueGenerator)(session.userId)
                          .toRight(
                            s"Generator failed for valueGenerator ${idf.valueGenerator}"
                          )
-            } yield EnrolmentKey.from(s.name, idf.name -> value)
+            } yield EnrolmentKey.from(s.serviceName, idf.name -> value)
 
             result.fold(msg => fail(s"Failed to create enrolment: $msg"), identity)
           }

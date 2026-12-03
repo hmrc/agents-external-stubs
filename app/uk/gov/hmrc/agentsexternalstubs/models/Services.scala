@@ -26,22 +26,22 @@ import java.io.*
 import java.nio.charset.StandardCharsets
 
 case class Service(
-  name: String,
+  serviceName: String,
   description: String,
   affinityGroups: Seq[String],
   identifiers: Seq[Service.Identifier],
-  knownFacts: Seq[Service.KnownFact],
-  flags: Service.Flags
+  verifiers: Seq[Service.Verifier],
+  enrolmentFlags: Service.Flags
 ) {
 
   def getIdentifier(name: String): Option[Service.Identifier] = identifiers.find(_.name.toUpperCase == name.toUpperCase)
 
-  def getKnownFact(name: String): Option[Service.KnownFact] = knownFacts.find(_.name.toUpperCase == name.toUpperCase)
+  def getVerifier(name: String): Option[Service.Verifier] = verifiers.find(_.name.toUpperCase == name.toUpperCase)
 
   val generator: Gen[Enrolment] = {
     val identifiersGen: Gen[Seq[Identifier]] =
       identifiers.map(_.generator.map(Seq(_))).reduce((a, b) => a.flatMap(ia => b.map(ib => ia ++ ib)))
-    identifiersGen.map(ii => Enrolment(name, Some(ii)))
+    identifiersGen.map(ii => Enrolment(serviceName, Some(ii)))
   }
 }
 
@@ -61,13 +61,10 @@ object Service {
       )
   }
 
-  case class KnownFact(name: String, description: String, regex: String, pattern: Option[String]) extends IdentifierLike
+  case class Verifier(name: String, description: String, regex: String, pattern: Option[String]) extends IdentifierLike
 
   case class Flags(
-    uniqueIdentifiers: Boolean,
-    agentExclusive: Boolean,
-    agentExcludesPrincipal: Boolean,
-    multipleEnrolment: Boolean,
+    serviceAllowsMultipleEnrolment: Boolean,
     autoEnrolment: Boolean,
     autoActivation: Boolean
   )
@@ -89,7 +86,7 @@ object Services {
   def apply(name: String): Option[Service] = servicesByKey.get(name)
 
   given Format[Service.Identifier] = Json.format[Service.Identifier]
-  given Format[Service.KnownFact] = Json.format[Service.KnownFact]
+  given Format[Service.Verifier] = Json.format[Service.Verifier]
   given Format[Service.Flags] = Json.format[Service.Flags]
   given Format[Service] = Json.format[Service]
   given Format[Services] = Json.format[Services]
@@ -123,7 +120,7 @@ object Services {
     os.close()
   }
 
-  lazy val servicesByKey: Map[String, Service] = services.map(s => (s.name, s)).toMap
+  lazy val servicesByKey: Map[String, Service] = services.map(s => (s.serviceName, s)).toMap
   lazy val individualServices: Seq[Service] = services.filter(_.affinityGroups.contains(AG.Individual))
   lazy val organisationServices: Seq[Service] = services.filter(_.affinityGroups.contains(AG.Organisation))
   lazy val agentServices: Seq[Service] = services.filter(_.affinityGroups.contains(AG.Agent))
