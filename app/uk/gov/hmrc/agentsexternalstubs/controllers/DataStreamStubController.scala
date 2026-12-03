@@ -16,7 +16,7 @@
 
 package uk.gov.hmrc.agentsexternalstubs.controllers
 
-//import play.api.Logger
+import play.api.Logger
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
@@ -27,12 +27,12 @@ import scala.concurrent.Future
 @Singleton
 class DataStreamStubController @Inject() (cc: ControllerComponents) extends BackendController(cc) {
 
-//  private val logger = Logger(getClass)
+  private val logger = Logger(getClass)
 
   val writeEvent: Action[AnyContent] = Action.async { request =>
     request.body.asJson
       .map(Json.prettyPrint)
-//      .foreach(logger.info(_))
+      .foreach(logger.info(_))
     Future.successful(NoContent)
   }
 

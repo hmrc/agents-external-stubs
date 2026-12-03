@@ -1197,7 +1197,6 @@ class AuthStubControllerISpec extends ServerBaseISpec with TestRequests with Tes
               Future.successful("success")
             }
           )
-        println(result)
       }
 
       "do not authorize if trust delegated auth rule returns false" in new TestFixture {
