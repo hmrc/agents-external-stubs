@@ -55,14 +55,13 @@ class HipSttStubControllerISpec extends ServerBaseISpec with TestRequests {
       await(records.store(businessPartner, session.planetId))
       val payload = Json.obj(
         "contactName"     -> "John Mill",
+        "telephoneNumber" -> "02081129921",
+        "email"           -> "jdoe@example.com",
         "addressLine1"    -> "350 But Close",
         "addressLine2"    -> "Greenwich",
         "addressLine3"    -> "London",
         "postcode"        -> "SE10 7KGT",
-        "countryCode"     -> "GB",
-        "telephoneNumber" -> "02081129921",
-        "mobileNumber"    -> "07988211282",
-        "email"           -> "jdoe@example.com"
+        "countryCode"     -> "GB"
       )
 
       val created = post[JsValue](s"/etmp/RESTAdapter/stc/subscription/${businessPartner.safeId}", payload)

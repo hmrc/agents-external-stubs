@@ -24,16 +24,16 @@ import java.time.{Instant, LocalDate}
 case class SttAgentRecord(
   sttId: String,
   safeId: String,
-  contactName: String,
-  postcode: String,
-  countryCode: String,
-  telephoneNumber: String,
-  email: String,
   subsValidTo: LocalDate,
+  contactName: String,
+  telephoneNumber: String,
+  mobileNumber: Option[String] = None,
+  email: String,
   addressLine1: String,
   addressLine2: Option[String] = None,
   addressLine3: Option[String] = None,
-  mobileNumber: Option[String] = None,
+  postcode: String,
+  countryCode: String,
   id: Option[String] = None
 ) extends Record {
 
@@ -76,29 +76,29 @@ object SttAgentRecord extends RecordUtils[SttAgentRecord] {
     check(_.sttId.matches("^XASTT[0-9]{10}$"), "Invalid STT ID"),
     check(_.safeId.lengthMinMaxInclusive(1, 15), "Invalid SAFE ID"),
     check(_.contactName.lengthMinMaxInclusive(1, 40), "Invalid contactName"),
-    check(_.addressLine1.lengthMinMaxInclusive(1, 60), "Invalid addressLine1"),
-    check(_.addressLine2.lengthMinMaxInclusive(1, 40), "Invalid addressLine2"),
-    check(_.addressLine3.lengthMinMaxInclusive(1, 40), "Invalid addressLine3"),
-    check(_.postcode.lengthMinMaxInclusive(1, 10), "Invalid postcode"),
-    check(r => countryCodes.contains(r.countryCode), "Invalid countryCode"),
     check(_.telephoneNumber.lengthMinMaxInclusive(1, 24), "Invalid telephoneNumber"),
     check(_.mobileNumber.lengthMinMaxInclusive(1, 24), "Invalid mobileNumber"),
     check(
       r => r.email.lengthMinMaxInclusive(1, 132) && r.email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"),
       "Invalid email"
-    )
+    ),
+    check(_.addressLine1.lengthMinMaxInclusive(1, 60), "Invalid addressLine1"),
+    check(_.addressLine2.lengthMinMaxInclusive(1, 40), "Invalid addressLine2"),
+    check(_.addressLine3.lengthMinMaxInclusive(1, 40), "Invalid addressLine3"),
+    check(_.postcode.lengthMinMaxInclusive(1, 10), "Invalid postcode"),
+    check(r => countryCodes.contains(r.countryCode), "Invalid countryCode")
   )
 
   private val requestFields = Set(
     "contactName",
+    "telephoneNumber",
+    "mobileNumber",
+    "email",
     "addressLine1",
     "addressLine2",
     "addressLine3",
     "postcode",
-    "countryCode",
-    "telephoneNumber",
-    "mobileNumber",
-    "email"
+    "countryCode"
   )
 
   def fromRequest(json: JsValue, safeId: String, sttId: String): JsResult[SttAgentRecord] =
@@ -117,20 +117,20 @@ object SttAgentRecord extends RecordUtils[SttAgentRecord] {
   override val gen: Gen[SttAgentRecord] = for {
     sttId     <- Generator.sttIdGen
     safeId    <- Generator.safeIdGen
-    address   <- Generator.address4Lines35Gen
-    postcode  <- Generator.postcode
     telephone <- Generator.ukPhoneNumber
     email     <- Generator.emailGen
+    address   <- Generator.address4Lines35Gen
+    postcode  <- Generator.postcode
   } yield SttAgentRecord(
     sttId = sttId,
     safeId = safeId,
     contactName = "John Smith",
+    telephoneNumber = telephone,
+    countryCode = "GB",
     addressLine1 = address.line1,
     addressLine2 = Some(address.line2),
     addressLine3 = Some(address.line3),
     postcode = postcode,
-    countryCode = "GB",
-    telephoneNumber = telephone,
     email = email,
     subsValidTo = LocalDate.of(9999, 12, 31)
   )

@@ -110,7 +110,8 @@ class HipSttStubController @Inject() (
     given Request[AnyContent] = request
     withCurrentSession { session =>
       validateHeaders match {
-        case Left(errors)                                   => Future.successful(error(errors.code, errors.text))
+        case Left(errors) =>
+          Future.successful(error(errors.code, errors.text))
         case Right(_) if sttId.isEmpty || sttId.length > 15 =>
           Future.successful(error("002", "STC ID does not exist"))
         case Right(_) =>
