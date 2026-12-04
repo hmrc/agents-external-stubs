@@ -177,7 +177,11 @@ class UsersService @Inject() (
       _ <- maybeGroup.fold(Future.successful(()))(group =>
              userRecordsService.syncUserToRecords(syncRecordId(refinedUser, planetId), refinedUser, group)
            )
-    } yield newUser
+      // All writes are complete: re-read so the returned user reflects them (e.g. recordIds added by the records sync)
+      createdUser <- usersRepository
+                       .findByUserId(newUser.userId, planetId)
+                       .map(_.getOrElse(throw new RuntimeException(s"User ${newUser.userId} not found after creation")))
+    } yield createdUser
   }
 
   /** Update a user. If new assigned enrolments are being added to the user, corresponding group enrolments will be
