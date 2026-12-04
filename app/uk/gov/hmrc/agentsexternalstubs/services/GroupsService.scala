@@ -64,7 +64,7 @@ class GroupsService @Inject() (
                    .map(g => g.copy(planetId = planetId))
       _ <- groupsRepository.create(refined, planetId)
       _ <- userToRecordsSyncService.syncGroup(refined)
-      _ <- Future.successful(groupsCache.put(groupKey, refined))
+      _ = groupsCache.put(groupKey, refined)
     } yield refined
   }
 

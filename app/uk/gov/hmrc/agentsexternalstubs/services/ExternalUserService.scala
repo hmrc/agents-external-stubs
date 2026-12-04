@@ -22,6 +22,7 @@ import uk.gov.hmrc.agentsexternalstubs.models.identifiers.*
 import uk.gov.hmrc.agentsexternalstubs.connectors.ApiPlatformTestUserConnector
 import uk.gov.hmrc.agentsexternalstubs.models.ApiPlatform.TestUser
 import uk.gov.hmrc.agentsexternalstubs.models.{EnrolmentKey, Planet, User}
+import uk.gov.hmrc.agentsexternalstubs.repository.DuplicateUserException
 import uk.gov.hmrc.agentsexternalstubs.wiring.AppConfig
 import uk.gov.hmrc.domain.{Nino, SaUtr, TaxIdentifier, Vrn}
 import uk.gov.hmrc.http.HeaderCarrier
@@ -117,14 +118,32 @@ class ExternalUserService @Inject() (
           case Some(testUser) =>
             /* TODO (maybe): We don't create the group explicitly as the logic in UsersService should take care of creating a group for us.
         By doing this we may be losing some detail (e.g. if an agent friendly name was given). Should we create the group explicitly? */
-            usersServiceProvider.get
-              .createUser(TestUser.asUserAndGroup(testUser)._1, planetId, Some(testUser.affinityGroup))
-              .map { user =>
-                logger.info(
-                  s"External user id=name=${user.userId} ${user.name.getOrElse("")} definition successfully imported."
-                )
-                Some(user)
-              }
+            val usersService = usersServiceProvider.get
+            usersService.findByUserId(testUser.userId, planetId).flatMap {
+              // already synced (e.g. a concurrent lookup got there first): don't create it again
+              case Some(existing) => Future.successful(Some(existing))
+              case None           =>
+                usersService
+                  .createUser(TestUser.asUserAndGroup(testUser)._1, planetId, Some(testUser.affinityGroup))
+                  .map { user =>
+                    logger.info(
+                      s"External user id=name=${user.userId} ${user.name.getOrElse("")} definition successfully imported."
+                    )
+                    Some(user)
+                  }
+                  .recoverWith { case _: DuplicateUserException =>
+                    // lost a race with a concurrent sync of the same user
+                    usersService.findByUserId(testUser.userId, planetId).flatMap {
+                      case found @ Some(_) => Future.successful(found)
+                      case None            =>
+                        Future.failed(
+                          DuplicateUserException(
+                            s"Cannot import external user ${testUser.userId}: a conflicting user (same groupId, NINO or enrolment) exists on $planetId"
+                          )
+                        )
+                    }
+                  }
+            }
         }
         .recover { case NonFatal(e) =>
           Logger(getClass).error(s"External user sync failed with ${e.getMessage}")
