@@ -270,6 +270,17 @@ class RecordsController @Inject() (
     }(SessionRecordNotFound)
   }
 
+  def storeSttSubscriptionRecord(autoFill: Boolean): Action[JsValue] = Action.async(parse.tolerantJson) { request =>
+    given Request[JsValue] = request
+    withCurrentSession { session =>
+      withPayload[SttAgentRecord](record =>
+        recordsService
+          .store(record, autoFill, session.planetId)
+          .map(recordId => Created(RestfulResponse(Link("self", routes.RecordsController.getRecord(recordId).url))))
+      )
+    }(SessionRecordNotFound)
+  }
+
   def generateRelationship(seedOpt: Option[String], minimal: Boolean): Action[AnyContent] = Action.async { request =>
     given Request[AnyContent] = request
     withCurrentSession { session =>
@@ -320,6 +331,17 @@ class RecordsController @Inject() (
         val record = Pillar2Record.seed(seed)
         val result = if minimal then record else Pillar2Record.sanitize(seed)(record)
         okF(result, Link("create", routes.RecordsController.storePillar2Record(minimal).url))
+      }(SessionRecordNotFound)
+    }
+
+  def generateSttSubscriptionRecord(seedOpt: Option[String], minimal: Boolean): Action[AnyContent] =
+    Action.async { request =>
+      given Request[AnyContent] = request
+      withCurrentSession { session =>
+        val seed = seedOpt.getOrElse(session.sessionId)
+        val record = SttAgentRecord.seed(seed)
+        val result = if minimal then record else SttAgentRecord.sanitize(seed)(record)
+        okF(result, Link("create", routes.RecordsController.storeSttSubscriptionRecord(minimal).url))
       }(SessionRecordNotFound)
     }
 }

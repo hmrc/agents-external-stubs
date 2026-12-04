@@ -74,6 +74,7 @@ object Record {
     case r: PPTSubscriptionDisplayRecord => PPTSubscriptionDisplayRecord.formats.writes(r)
     case r: CbcSubscriptionRecord        => CbcSubscriptionRecord.formats.writes(r)
     case r: Pillar2Record                => Pillar2Record.formats.writes(r)
+    case r: SttAgentRecord               => SttAgentRecord.formats.writes(r)
     case other                           => throw new UnsupportedOperationException(s"Cannot serialize $other")
   }
 
@@ -88,6 +89,7 @@ object Record {
     case "PPTSubscriptionDisplayRecord" => PPTSubscriptionDisplayRecord.formats.reads(json)
     case "CbcSubscriptionRecord"        => CbcSubscriptionRecord.formats.reads(json)
     case "Pillar2Record"                => Pillar2Record.formats.reads(json)
+    case "SttAgentRecord"               => SttAgentRecord.formats.reads(json)
     case other                          => JsError(s"Record type $other not supported")
   }
 

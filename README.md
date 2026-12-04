@@ -221,6 +221,28 @@ Endpoint | Description
 `GET /anti-money-laundering/subscription/:amlsRegistrationNumber/status` | Get AMLS subscription status. Use XAML00000100000 Pending; XAML00000200000 Approved; XAML00000300000 Suspended; XAML00000400000 Rejected (use current year start and current year end dates for currentRegYearStartDate and currentRegYearEndDate respectively)
 `GET /plastic-packaging-tax/subscriptions/:regime/:pptReferenceNumber/display` | API #1712 Get Plastic Packaging Tax Subscription Display
 
+### STT subscriptions (HIP)
+
+Endpoint | Description
+---|---
+`POST /etmp/RESTAdapter/stc/subscription/:safeId` | Creates an STT agent subscription and its enrolment known facts
+`GET /etmp/RESTAdapter/stc/subscription/:stcId` | Retrieves an STT agent subscription
+
+These endpoints use the HIP headers `correlationid`, `X-Receipt-Date`, `X-Transmitting-System: HIP`
+and `X-Originating-System: MDTP-STC`. The URLs and `stcId` response field retain the specification's
+STC names; generated identifiers use `XASTT` followed by ten digits.
+
+POST accepts the specification's flat contact/address JSON. The SAFE ID must identify a business-partner
+record with an agent reference number, which becomes the `AgentReferenceNumber` known fact for
+`HMRC-STT-AGENT~STTID~<generated ID>`. An existing subscription for the SAFE ID returns error `003`;
+an unknown SAFE ID returns `001`, and GET returns `002` for an unknown subscription.
+Validation failures return HTTP 422, as with the other HIP stubs.
+
+Updating an agent with an `HMRC-STT-AGENT` enrolment also generates a `SttAgentRecord` and known facts.
+It uses the `HMRC-AS-AGENT` ARN when present, otherwise preserves the existing known fact or generates one.
+Existing subscription data is preserved on subsequent syncs. Generated subscriptions have
+`subsValidTo: 9999-12-31`; this can be changed through the records API.
+
 ### [Datastream](https://github.com/hmrc/datastream) <a name="stubbed_api_datastream"></a>
 
 Writes received events to the output stream.
@@ -481,7 +503,7 @@ Specific records have two endpoints:
 #### POST `/agents-external-stubs/records/:recordType`
 Takes payload of that record and stores it in our records collection.
 #### GET `/agents-external-stubs/records/:recordType/generate`
-Generates a payload for that record type and calls the POST endpoint to store it
+Generates a payload for that record type and returns a link to the POST endpoint.
 
 Record Type / Url | Description 
 ---|---
@@ -494,6 +516,12 @@ legacy-relationship | legacy agent-client relationship
 employer-auths |
 ppt-subscription | Plastic packaging tax subscription stored in IF
 cbc-subscription | Country by country subscription stored in ETMP
+stt-subscription | STT agent subscription stored in ETMP
+
+STT record generation accepts optional `seed` and `minimal` query parameters. The existing STT generator
+produces the same valid record in both minimal and non-minimal modes; its `autoFill` setting has no effect
+because there are no STT sanitizers. The records POST stores the record only. Enrolment known facts are
+created by the HIP subscription POST or agent sync.
 
 ### Test Known Facts Management <a name="custom_api_known_facts"></a>
 

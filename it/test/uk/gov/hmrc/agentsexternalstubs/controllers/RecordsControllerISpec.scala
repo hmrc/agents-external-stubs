@@ -19,7 +19,7 @@ package uk.gov.hmrc.agentsexternalstubs.controllers
 import play.api.libs.json.{JsArray, JsObject, Json}
 import play.api.libs.ws.WSClient
 import play.mvc.Http.HeaderNames
-import uk.gov.hmrc.agentsexternalstubs.models.{AuthenticatedSession, BusinessDetailsRecord, Record}
+import uk.gov.hmrc.agentsexternalstubs.models.{AuthenticatedSession, BusinessDetailsRecord, Record, SttAgentRecord}
 import uk.gov.hmrc.agentsexternalstubs.stubs.TestStubs
 import uk.gov.hmrc.agentsexternalstubs.support.*
 
@@ -284,6 +284,94 @@ class RecordsControllerISpec extends ServerBaseISpec with TestRequests with Test
         result should haveValidJsonBody(
           haveProperty[String]("cbcId")
         )
+      }
+    }
+
+    "GET /agents-external-stubs/records/stt-subscription/generate" should {
+      "generate a deterministic valid record and link to the corresponding create route" in {
+        given session: AuthenticatedSession = SignIn.signInAndGetSession()
+
+        Seq(true, false).foreach { minimal =>
+          val result = Records.generateSttSubscriptionRecord("stt-seed", minimal)
+          result should haveStatus(200)
+          val record = result.json.as[SttAgentRecord]
+          record shouldBe SttAgentRecord.generate("stt-seed")
+          SttAgentRecord.validate(record).isValid shouldBe true
+          result.json.as[Links].rel("create") shouldBe Some(
+            routes.RecordsController.storeSttSubscriptionRecord(minimal).url
+          )
+        }
+        Records.getRecords().json.as[JsObject].keys should not contain "SttAgentRecord"
+      }
+
+      "use the session ID as the default seed" in {
+        given session: AuthenticatedSession = SignIn.signInAndGetSession()
+
+        val result = get("/agents-external-stubs/records/stt-subscription/generate")
+        result should haveStatus(200)
+        result.json.as[SttAgentRecord] shouldBe SttAgentRecord.generate(session.sessionId)
+        result.json.as[Links].rel("create") shouldBe Some(
+          routes.RecordsController.storeSttSubscriptionRecord(false).url
+        )
+      }
+    }
+
+    "POST /agents-external-stubs/records/stt-subscription" should {
+      "store a generated record and expose it through the records and HIP APIs" in {
+        given session: AuthenticatedSession = SignIn.signInAndGetSession()
+
+        val generated = Records.generateSttSubscriptionRecord("stt-create", minimal = false)
+        val record = generated.json.as[SttAgentRecord]
+        val createUrl = generated.json.as[Links].rel("create").value
+        val created = post(createUrl, generated.json)
+        created should haveStatus(201)
+
+        val stored = get(created.json.as[Links].self.value)
+        stored should haveStatus(200)
+        stored.json.as[SttAgentRecord].copy(id = None) shouldBe record
+        Records.getRecords().json.as[JsObject].keys should contain("SttAgentRecord")
+
+        val hipContext = AuthContext.fromHeaders(
+          "X-Session-ID"          -> session.sessionId,
+          "correlationid"         -> "f0bd1f32-de51-45cc-9b18-0520d6e3ab1a",
+          "X-Receipt-Date"        -> "2026-12-03T12:00:00Z",
+          "X-Transmitting-System" -> "HIP",
+          "X-Originating-System"  -> "MDTP-STC"
+        )
+        val subscription = get(s"/etmp/RESTAdapter/stc/subscription/${record.sttId}")(using hipContext)
+        subscription should haveStatus(200)
+        ((subscription.json \ "success").as[JsObject] - "processingDate" - "subsValidTo") shouldBe
+          record.subscriptionJson
+      }
+
+      "store a supplied record with autoFill enabled and keep it isolated to the current planet" in {
+        given session: AuthenticatedSession = SignIn.signInAndGetSession()
+        val record = SttAgentRecord.generate("stt-supplied").copy(mobileNumber = Some("07988211282"))
+
+        val created = post("/agents-external-stubs/records/stt-subscription", Json.toJson(record))
+        created should haveStatus(201)
+        val self = created.json.as[Links].self.value
+        get(self).json.as[SttAgentRecord].copy(id = None) shouldBe record
+
+        val otherSession = SignIn.signInAndGetSession()
+        val otherContext = fromImplicitAuthenticatedSession(using otherSession)
+        get(self)(using otherContext) should haveStatus(404)
+      }
+
+      "reject an invalid record without storing it" in {
+        given session: AuthenticatedSession = SignIn.signInAndGetSession()
+        val invalid = SttAgentRecord.generate("stt-invalid").copy(sttId = "invalid")
+
+        val result = Records.createSttSubscriptionRecord(Json.toJson(invalid), autoFill = false)
+        result.status should be >= 400
+        Records.getRecords().json.as[JsObject].keys should not contain "SttAgentRecord"
+      }
+
+      "require a session for create and generate" in {
+        given AuthContext = NotAuthorized
+        val record = SttAgentRecord.generate("stt-unauthenticated")
+        get("/agents-external-stubs/records/stt-subscription/generate") should haveStatus(401)
+        post("/agents-external-stubs/records/stt-subscription", Json.toJson(record)) should haveStatus(401)
       }
     }
   }

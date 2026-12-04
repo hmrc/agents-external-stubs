@@ -1209,6 +1209,24 @@ trait TestRequests extends ScalaFutures {
         .withHttpHeaders(authContext.headers*)
         .get()
         .futureValue
+
+    def createSttSubscriptionRecord[T: BodyWritable](payload: T, autoFill: Boolean = true)(using
+      authContext: AuthContext
+    ): WSResponse =
+      wsClient
+        .url(s"$url/agents-external-stubs/records/stt-subscription")
+        .withQueryStringParameters("autoFill" -> autoFill.toString)
+        .withHttpHeaders(authContext.headers*)
+        .post[T](payload)
+        .futureValue
+
+    def generateSttSubscriptionRecord(seed: String, minimal: Boolean)(using authContext: AuthContext): WSResponse =
+      wsClient
+        .url(s"$url/agents-external-stubs/records/stt-subscription/generate")
+        .withQueryStringParameters("seed" -> seed, "minimal" -> minimal.toString)
+        .withHttpHeaders(authContext.headers*)
+        .get()
+        .futureValue
   }
 
   object KnownFacts {
