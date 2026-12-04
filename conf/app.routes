@@ -95,6 +95,8 @@ GET           /etmp/RESTAdapter/itsa/taxpayer/business-details                  
 
 POST          /etmp/RESTAdapter/generic/agent/subscription/:safeId                                   @uk.gov.hmrc.agentsexternalstubs.controllers.HipStubController.createAgentSubscription(safeId: String)
 PUT           /etmp/RESTAdapter/generic/agent/subscription/:arn                                      @uk.gov.hmrc.agentsexternalstubs.controllers.HipStubController.amendAgentSubscription(arn: String)
+POST          /etmp/RESTAdapter/stc/subscription/:safeId                                             @uk.gov.hmrc.agentsexternalstubs.controllers.HipSttStubController.createSubscription(safeId: String)
+GET           /etmp/RESTAdapter/stc/subscription/:sttId                                              @uk.gov.hmrc.agentsexternalstubs.controllers.HipSttStubController.getSubscription(sttId: String)
 
 GET           /etmp/RESTAdapter/generic/agent/subscription/:arn                                     @uk.gov.hmrc.agentsexternalstubs.controllers.HipStubController.getAgentSubscription(arn: String)
 
@@ -190,6 +192,8 @@ POST          /agents-external-stubs/records/cbc-subscription                   
 GET           /agents-external-stubs/records/cbc-subscription/generate                               @uk.gov.hmrc.agentsexternalstubs.controllers.RecordsController.generateCbcSubscriptionRecord(seed: Option[String] ?= None, ninimal: Boolean ?= false)
 POST          /agents-external-stubs/records/pillar2-subscription                                    @uk.gov.hmrc.agentsexternalstubs.controllers.RecordsController.storePillar2Record(autoFill: Boolean ?= true)
 GET           /agents-external-stubs/records/pillar2-subscription/generate                           @uk.gov.hmrc.agentsexternalstubs.controllers.RecordsController.generatePillar2Record(seed: Option[String] ?= None, ninimal: Boolean ?= false)
+POST          /agents-external-stubs/records/stt-subscription                                        @uk.gov.hmrc.agentsexternalstubs.controllers.RecordsController.storeSttSubscriptionRecord(autoFill: Boolean ?= true)
+GET           /agents-external-stubs/records/stt-subscription/generate                               @uk.gov.hmrc.agentsexternalstubs.controllers.RecordsController.generateSttSubscriptionRecord(seed: Option[String] ?= None, minimal: Boolean ?= false)
 
 # Known facts management
 POST          /agents-external-stubs/known-facts                                                     @uk.gov.hmrc.agentsexternalstubs.controllers.KnownFactsController.createKnownFacts

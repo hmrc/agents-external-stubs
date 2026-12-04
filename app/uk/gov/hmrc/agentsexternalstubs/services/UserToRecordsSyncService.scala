@@ -51,7 +51,8 @@ class UserToRecordsSyncService @Inject() (
     Sync.businessPartnerRecordForIRCTOrganisation,
     Sync.legacyPayeAgentInformation,
     Sync.cbcSubscriptionRecord,
-    Sync.pillar2Record
+    Sync.pillar2Record,
+    Sync.sttAgentRecord
   )
 
   final def syncUserToRecords(saveRecordId: SaveRecordId, user: User, group: Group): Future[Unit] =
@@ -90,6 +91,7 @@ class UserToRecordsSyncService @Inject() (
     final val MtdVatOrganisationMatch = Group.Matches(_ == AG.Organisation, "HMRC-MTD-VAT")
     final val IRCTOrganisationMatch = Group.Matches(_ == AG.Organisation, "IR-CT")
     final val Pillar2Match = Group.Matches(_ == AG.Organisation, "HMRC-PILLAR2-ORG")
+    final val SttAgentMatch = Group.Matches(_ == AG.Agent, "HMRC-STT-AGENT")
 
     final val MtdVatAgentMatch = Group.Matches(_ == AG.Agent, "HMCE-VAT-AGNT")
 
@@ -98,6 +100,40 @@ class UserToRecordsSyncService @Inject() (
       Group.Matches(ag => ag == AG.Individual || ag == AG.Organisation, "HMRC-PPT-ORG")
     final val SaAgentMatch = Group.Matches(_ == AG.Agent, "IR-SA-AGENT")
     final val PayeAgentMatch = Group.Matches(_ == AG.Agent, "IR-PAYE-AGENT")
+
+    val sttAgentRecord: UserAndGroupRecordsSync = saveRecordId => { case (user, SttAgentMatch(group, sttId)) =>
+      val planetId = group.planetId
+      val enrolmentKey = EnrolmentKey.from("HMRC-STT-AGENT", "STTID" -> sttId)
+      for {
+        existing        <- recordsService.getRecord[SttAgentRecord, String](sttId, planetId)
+        knownFacts      <- getKnownFacts(enrolmentKey, planetId)
+        businessPartner <- group.findIdentifierValue("HMRC-AS-AGENT", "AgentReferenceNumber") match {
+                             case Some(arn) =>
+                               recordsService.getRecord[BusinessPartnerRecord, Arn](Arn(arn), planetId)
+                             case None => Future.successful(None)
+                           }
+        generated = SttAgentRecord.generate(user.userId)
+        record = existing.getOrElse(
+                   generated.copy(
+                     sttId = sttId,
+                     safeId = businessPartner.map(_.safeId).getOrElse(generated.safeId),
+                     contactName = group.agentFriendlyName.orElse(user.name).getOrElse(generated.contactName).take(40),
+                     addressLine1 = user.address.flatMap(_.line1).getOrElse(generated.addressLine1).take(60),
+                     addressLine2 = user.address.flatMap(_.line2).map(_.take(40)),
+                     addressLine3 = user.address.flatMap(_.line3).map(_.take(40)),
+                     postcode = user.address.flatMap(_.postcode).getOrElse(generated.postcode),
+                     countryCode = user.address.flatMap(_.countryCode).getOrElse(generated.countryCode),
+                     email = user.additionalInformation.flatMap(_.emailAddress).getOrElse(generated.email)
+                   )
+                 )
+        arn = group
+                .findIdentifierValue("HMRC-AS-AGENT", "AgentReferenceNumber")
+                .orElse(knownFacts.flatMap(_.getVerifierValue("AgentReferenceNumber")))
+                .getOrElse(Generator.arn(user.userId).value)
+        _ <- recordsService.store(record, autoFill = false, planetId).flatMap(saveRecordId)
+        _ <- knownFactsRepository.upsert(record.knownFacts(arn, planetId), planetId)
+      } yield ()
+    }
 
     val pillar2Record: UserAndGroupRecordsSync = saveRecordId => { case (user, Pillar2Match(_, plrId)) =>
       val pillar2Record = Pillar2Record
