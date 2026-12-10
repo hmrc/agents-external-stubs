@@ -762,7 +762,7 @@ trait TestRequests extends ScalaFutures {
       reriskStatus: Option[String] = None,
       correlationIdHeader: Option[String] = Some("f0bd1f32-de51-45cc-9b18-0520d6e3ab1a"),
       transmittingSystemHeader: Option[String] = Some("HIP"),
-      originatingSystemHeader: Option[String] = Some("ASA"),
+      originatingSystemHeader: Option[String] = Some("MDTP-ASA"),
       receiptDateHeader: Option[String] = Some("2025-01-30T23:59:59Z")
     )(using authContext: AuthContext): WSResponse = {
       val payload = Json.obj(
