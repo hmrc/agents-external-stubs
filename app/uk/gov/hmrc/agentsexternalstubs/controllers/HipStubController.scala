@@ -52,7 +52,6 @@ class HipStubController @Inject() (
   private val HMRC_TERS_ORG = "HMRC-TERS-ORG"
   private val HMRC_TERSNT_ORG = "HMRC-TERSNT-ORG"
   private val REGISTRATION_RISKING_USER_AGENT = "agent-registration-risking"
-  private val ASA_ORIGINATING_SYSTEM = "ASA"
   private val MDTP_ORIGINATING_SYSTEM = "MDTP"
   private val MDTP_ASA_ORIGINATING_SYSTEM = "MDTP-ASA"
   private val MDTP_AGENT_REGISTRATION_ORIGINATING_SYSTEM = "MDTP-AgentRegistration"
@@ -587,7 +586,7 @@ class HipStubController @Inject() (
            )
       _ <- hipStubService.validateOriginatingSystem(
              request.headers.get("X-Originating-System"),
-             ASA_ORIGINATING_SYSTEM
+             MDTP_ASA_ORIGINATING_SYSTEM
            ) // Use the value required by this endpoint API#5792
 
     } yield true
