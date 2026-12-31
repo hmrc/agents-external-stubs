@@ -188,6 +188,9 @@ class HipStubService @Inject() extends Logging {
       case _: DateTimeParseException => false
     }
 
+  def incorrectRelationshipAuthorisationProfile: Errors =
+    Errors("004", "Incorrect Relationship Authorisation Profile")
+
   def validateUpdateRelationshipPayload(payload: UpdateRelationshipPayload): Either[Errors, UpdateRelationshipPayload] =
     if !List("VATC", "ITSA", "CGT", "PPT", "TRS", "PLR", "CBC").contains(payload.regime) then
       Left(Errors("002", "Invalid Regime Type"))
@@ -203,8 +206,7 @@ class HipStubService @Inject() extends Logging {
         if Seq("TRS", "CBC").contains(payload.regime) then Right(payload)
         else Left(Errors("005", "Relationship Authorisation Profile missing"))
       )(authProfile =>
-        if !validateAuthProfile(payload.regime, authProfile) then
-          Left(Errors("004", "Incorrect Relationship Authorisation Profile"))
+        if !validateAuthProfile(payload.regime, authProfile) then Left(incorrectRelationshipAuthorisationProfile)
         else Right(payload)
       )
 

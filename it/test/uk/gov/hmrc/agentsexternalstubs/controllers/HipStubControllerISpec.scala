@@ -33,6 +33,7 @@ import uk.gov.hmrc.agentsexternalstubs.stubs.TestStubs
 import uk.gov.hmrc.agentsexternalstubs.support.*
 
 import java.time.{LocalDate, LocalDateTime}
+import java.util.UUID
 
 class HipStubControllerISpec extends ServerBaseISpec with TestRequests with TestStubs with WireMockSupport {
 
@@ -262,6 +263,102 @@ class HipStubControllerISpec extends ServerBaseISpec with TestRequests with Test
       }
 
     }
+    "the opposite VAT authorisation profile is active" should
+      Seq("ALL00001" -> "VATCS001", "VATCS001" -> "ALL00001").foreach { case (activeProfile, requestedProfile) =>
+        s"reject $requestedProfile with 004 until $activeProfile is removed for the same agent and VRN" in {
+          given session: AuthenticatedSession = SignIn.signInAndGetSession()
+          val arn = "AARN1234567"
+          val otherArn = "AARN7654321"
+          val vrn = "123456789"
+          val otherVrn = "987654321"
+
+          Seq(arn, otherArn).foreach { agentArn =>
+            val user = UserGenerator
+              .agent(agentArn)
+              .copy(assignedPrincipalEnrolments =
+                Seq(Enrolment("HMRC-AS-AGENT", "AgentReferenceNumber", agentArn).toEnrolmentKey.get)
+              )
+            await(userService.createUser(user, session.planetId, Some(AG.Agent)))
+          }
+
+          def update(profile: String, action: String = "0001", agentArn: String = arn, clientVrn: String = vrn) =
+            HipStub.updateAgentRelationship(
+              regime = "VATC",
+              idType = Some("VRN"),
+              refNumber = clientVrn,
+              arn = agentArn,
+              isExclusiveAgent = profile == "ALL00001",
+              action = action,
+              authProfile = Some(profile)
+            )
+
+          def relationships =
+            await(
+              relationshipRecordsService.findByKey(
+                RelationshipRecord.fullKey("VATC", arn, "VRN", vrn),
+                session.planetId
+              )
+            )
+
+          update(activeProfile) should haveStatus(CREATED)
+          val conflict = update(requestedProfile)
+          conflict should haveStatus(UNPROCESSABLE_ENTITY)
+          (conflict.json \ "errors" \ "code").as[String] shouldBe "004"
+          (conflict.json \ "errors" \ "text").as[String] shouldBe "Incorrect Relationship Authorisation Profile"
+          relationships.map(record => record.authProfile -> record.active) shouldBe Seq(Some(activeProfile) -> true)
+
+          update(requestedProfile, clientVrn = otherVrn) should haveStatus(CREATED)
+          update(activeProfile, action = "0002") should haveStatus(CREATED)
+          relationships.exists(_.active) shouldBe false
+
+          update(activeProfile, agentArn = otherArn) should haveStatus(CREATED)
+          update(requestedProfile) should haveStatus(CREATED)
+          relationships.filter(_.active).flatMap(_.authProfile) shouldBe Seq(requestedProfile)
+        }
+      }
+
+    "an active opposite profile falls outside the VAT conflict lookup" should {
+      val main = RelationshipRecord(
+        regime = "VATC",
+        arn = "AARN1234567",
+        idType = "VRN",
+        refNumber = "123456789",
+        relationshipType = Some("ZA01"),
+        authProfile = Some("ALL00001")
+      )
+
+      def allowSupportingWith(label: String, record: RelationshipRecord, inAnotherPlanet: Boolean = false): Unit =
+        s"create the supporting relationship when the existing record differs in $label" in {
+          given session: AuthenticatedSession = SignIn.signInAndGetSession()
+          val user = UserGenerator
+            .agent(main.arn)
+            .copy(assignedPrincipalEnrolments =
+              Seq(Enrolment("HMRC-AS-AGENT", "AgentReferenceNumber", main.arn).toEnrolmentKey.get)
+            )
+          await(userService.createUser(user, session.planetId, Some(AG.Agent)))
+
+          val recordPlanet = if inAnotherPlanet then UUID.randomUUID().toString else session.planetId
+          val id = await(repo.store(record, recordPlanet))
+
+          HipStub.updateAgentRelationship(
+            regime = main.regime,
+            idType = Some(main.idType),
+            refNumber = main.refNumber,
+            arn = main.arn,
+            isExclusiveAgent = false,
+            relationshipType = main.relationshipType,
+            authProfile = Some("VATCS001")
+          ) should haveStatus(CREATED)
+
+          await(repo.findById[RelationshipRecord](id, recordPlanet)) shouldBe Some(record.copy(id = Some(id)))
+        }
+
+      allowSupportingWith("planet", main, inAnotherPlanet = true)
+      allowSupportingWith("regime", main.copy(regime = "ITSA"))
+      allowSupportingWith("identifier type", main.copy(idType = "MTDBSA"))
+      allowSupportingWith("relationship type", main.copy(relationshipType = Some("ZA02")))
+    }
+
     "deauthorise with matching authProfile" should {
       "return Created and end the relationship" in {
         given session: AuthenticatedSession = SignIn.signInAndGetSession()
