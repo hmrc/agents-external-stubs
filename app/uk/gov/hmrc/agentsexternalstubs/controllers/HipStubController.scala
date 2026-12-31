@@ -364,9 +364,11 @@ class HipStubController @Inject() (
                       mInsolventFlag = mVatInfo.flatMap(_.approvedInformation.flatMap(_.customerDetails.isInsolvent))
                     } yield mInsolventFlag.contains(true)
 
+                    val relationship = UpdateRelationshipPayload.toRelationshipRecord(payload)
+
                     def authorise(): Future[Result] = relationshipRecordsService
                       .authorise(
-                        UpdateRelationshipPayload.toRelationshipRecord(payload),
+                        relationship,
                         session.planetId,
                         payload.isExclusiveAgent
                       )
@@ -381,7 +383,18 @@ class HipStubController @Inject() (
                               Json.toJson(Errors("094", "Insolvent Trader - request could not be completed"))
                             )
                           )
-                        case false => authorise()
+                        case false =>
+                          relationshipRecordsService
+                            .hasActiveOppositeVatProfile(relationship, session.planetId)
+                            .flatMap {
+                              case true =>
+                                Future.successful(
+                                  UnprocessableEntity(
+                                    Json.toJson(hipStubService.incorrectRelationshipAuthorisationProfile)
+                                  )
+                                )
+                              case false => authorise()
+                            }
                       }
 
                   } else {

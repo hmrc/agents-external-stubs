@@ -63,6 +63,24 @@ class RelationshipRecordsService @Inject() (recordsRepository: RecordsRepository
              .store[RelationshipRecord](relationship.copy(active = true, startDate = Some(LocalDate.now())), planetId)
     } yield ()
 
+  def hasActiveOppositeVatProfile(relationship: RelationshipRecord, planetId: String)(using
+    ec: ExecutionContext
+  ): Future[Boolean] = {
+    val oppositeProfile = if relationship.authProfile.contains("ALL00001") then "VATCS001" else "ALL00001"
+    val key =
+      RelationshipRecord.fullKey(relationship.regime, relationship.arn, relationship.idType, relationship.refNumber)
+
+    recordsRepository
+      .findByKey[RelationshipRecord](key, planetId, limit = None)
+      .map(
+        _.exists(record =>
+          record.active &&
+            record.relationshipType == relationship.relationshipType &&
+            record.authProfile.contains(oppositeProfile)
+        )
+      )
+  }
+
   def deAuthorise(relationship: RelationshipRecord, planetId: String)(using ec: ExecutionContext): Future[Seq[String]] =
     for {
       existing <- relationship.authProfile match {
